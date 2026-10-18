@@ -329,3 +329,21 @@ tbody tr:hover {
     box-shadow: none;
   }
 }
+
+
+#status.error,
+#status.success {
+  padding: 10px 14px;
+  border-radius: 6px;
+  border-left: 4px solid;
+}
+#status.error {
+  background: #fdecea;
+  color: #b71c1c;
+  border-color: #c0392b;
+}
+#status.success {
+  background: #e8f5e9;
+  color: #1b5e20;
+  border-color: #27ae60;
+}
