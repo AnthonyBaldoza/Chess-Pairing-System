@@ -2,9 +2,11 @@
 body {
   font-family: Arial, sans-serif;
   max-width: 900px;
-  margin: 30px auto;
-  padding: 0 15px;
-  background: #b5b5b5;
+  margin: 0 auto;
+  padding: 30px 15px;
+  box-sizing: border-box;
+  min-height: 100vh;
+  background: linear-gradient(180deg, #c9c9c9 0%, #b5b5b5 100%);
 }
 h1 {
   color: black;
@@ -27,6 +29,19 @@ select,
 button {
   padding: 6px 8px;
   margin: 4px 4px 4px 0;
+  font-size: 14px;
+}
+input,
+select {
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  background: #fff;
+}
+input:focus,
+select:focus {
+  outline: none;
+  border-color: #525252;
+  box-shadow: 0 0 0 3px rgba(82, 82, 82, 0.2);
 }
 button {
   background: #525252;
@@ -34,9 +49,19 @@ button {
   border: none;
   border-radius: 4px;
   cursor: pointer;
+  transition:
+    background 0.15s,
+    transform 0.05s;
 }
 button:hover {
   background: #313131;
+}
+button:active {
+  transform: scale(0.97);
+}
+button:disabled {
+  background: #9e9e9e;
+  cursor: not-allowed;
 }
 table {
   width: 100%;
@@ -52,14 +77,60 @@ td {
 th {
   background: #ecf0f1;
 }
+tbody tr:nth-child(even) {
+  background: #f7f7f7;
+}
+tbody tr:hover {
+  background: #eef3f7;
+}
 
 /* ===== Utilities ===== */
 .hidden {
   display: none;
 }
+.title {
+  text-align: center;
+}
 #status {
   font-size: 14px;
   color: #555;
+  margin-bottom: 12px;
+}
+#status:empty {
+  display: none;
+}
+.hint {
+  color: #777;
+  font-size: 13px;
+  margin: 4px 0 0;
+}
+
+/* ===== Header ===== */
+.header-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+.header-brand h1 {
+  margin: 0;
+  font-size: 2rem;
+}
+.club-logo {
+  height: 70px;
+  width: 70px;
+  object-fit: contain;
+  border-radius: 50%;
+}
+.subtitle {
+  border-bottom: none;
+  margin-top: 4px;
+  color: #333;
+}
+
+/* ===== Setup ===== */
+#t-select {
+  min-width: 200px;
 }
 
 /* ===== Headings inside the Players section ===== */
@@ -70,7 +141,7 @@ th {
   margin: 0 0 4px;
 }
 
-/* ===== Input widths (moved from inline styles) ===== */
+/* ===== Input widths ===== */
 #t-rounds {
   width: 160px;
 }
@@ -96,6 +167,9 @@ th {
   display: flex;
   justify-content: space-between;
   align-items: center;
+}
+.board:hover {
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
 }
 .board.done {
   opacity: 0.6;
@@ -208,19 +282,50 @@ th {
   padding: 4px 0;
 }
 
-.title {
-  text-align: center;
+/* ===== Mobile ===== */
+@media (max-width: 600px) {
+  .header-brand {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .header-brand h1 {
+    font-size: 1.4rem;
+  }
+  .club-logo {
+    height: 56px;
+    width: 56px;
+  }
+  .board {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  #t-rounds,
+  #roster-search,
+  #p-rating,
+  #p-age,
+  #p-gender {
+    width: 100%;
+    box-sizing: border-box;
+  }
+  #standings-section {
+    overflow-x: auto;
+  }
 }
 
-.header-brand {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-}
-.club-logo {
-  height: 70px;
-  width: 70px;
-  object-fit: contain;
-  border-radius: 50%;
+/* ===== Print ===== */
+@media print {
+  body {
+    background: #fff;
+  }
+  button,
+  input,
+  select,
+  #setup-section,
+  #players-section {
+    display: none !important;
+  }
+  section {
+    box-shadow: none;
+  }
 }
