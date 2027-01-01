@@ -272,8 +272,13 @@ public class TournamentService {
     public void submitResult(Long matchId, double resultWhite) {
         Match m = matchRepo.findById(matchId).orElseThrow();
         if (m.isBye()) return; // byes are settled at pairing time
-        if (m.getResultWhite() != null && m.getResultWhite() >= 0) {
-            // already scored once — undo previous stats before re-applying
+        if (resultWhite != 0.0 && resultWhite != 0.5 && resultWhite != 1.0) {
+            throw new IllegalArgumentException("Result must be 0, 0.5, or 1.");
+        }
+        boolean correcting = m.getResultWhite() != null && m.getResultWhite() >= 0;
+        if (correcting) {
+            // Replace only the score line. Rating and game history were already
+            // updated when the original result was entered.
             undoMatchStats(m);
         }
 
@@ -285,15 +290,17 @@ public class TournamentService {
         applyResult(white, s1);
         applyResult(black, s2);
 
-        white.setWhitesPlayed(white.getWhitesPlayed() + 1);
-        black.setBlacksPlayed(black.getBlacksPlayed() + 1);
-        white.addOpponent(black.getId());
-        black.addOpponent(white.getId());
+        if (!correcting) {
+            white.setWhitesPlayed(white.getWhitesPlayed() + 1);
+            black.setBlacksPlayed(black.getBlacksPlayed() + 1);
+            white.addOpponent(black.getId());
+            black.addOpponent(white.getId());
 
-        int newWhiteRating = updateRating(white.getRating(), black.getRating(), s1, white.getGamesPlayed());
-        int newBlackRating = updateRating(black.getRating(), white.getRating(), s2, black.getGamesPlayed());
-        white.setRating(newWhiteRating);
-        black.setRating(newBlackRating);
+            int newWhiteRating = updateRating(white.getRating(), black.getRating(), s1, white.getGamesPlayed());
+            int newBlackRating = updateRating(black.getRating(), white.getRating(), s2, black.getGamesPlayed());
+            white.setRating(newWhiteRating);
+            black.setRating(newBlackRating);
+        }
 
         playerRepo.save(white);
         playerRepo.save(black);

@@ -1,6 +1,8 @@
 const API = "/api";
 let currentTournamentId = null;
 let currentTournamentTotalRounds = null;
+let currentTournamentRound = 0;
+let selectedRound = 0;
 let rosterCache = []; // master player list, fetched once and re-used for search filtering
 let standingsCache = []; // latest standings, used by Edit/Delete buttons
 let addingPlayer = false; // guard laban sa double-click
@@ -117,6 +119,8 @@ async function selectTournament() {
   if (currentTournamentId) {
     const t = await api(`/tournaments/${currentTournamentId}`);
     currentTournamentTotalRounds = t.totalRounds;
+    currentTournamentRound = t.currentRound;
+    selectedRound = t.currentRound;
     refreshStandings();
     refreshCurrentRound();
     refreshAwards();
@@ -255,33 +259,30 @@ async function generatePairings() {
     `/tournaments/${currentTournamentId}/pairings`,
     "POST",
   );
+  if (matches.length) {
+    currentTournamentRound = matches[0].round;
+    selectedRound = currentTournamentRound;
+  }
   setStatus(`✅ Generated ${matches.length} board(s) for the next round.`);
   await refreshCurrentRound();
 }
 
 async function refreshCurrentRound() {
   if (!currentTournamentId) return;
-  const matches = await api(
-    `/tournaments/${currentTournamentId}/matches/current`,
-  );
+  const allMatches = await api(`/tournaments/${currentTournamentId}/matches`);
+  const rounds = [...new Set(allMatches.map((m) => m.round))].sort((a, b) => a - b);
+  if (!rounds.includes(selectedRound)) selectedRound = currentTournamentRound || rounds.at(-1) || 0;
+  const roundSelect = document.getElementById("round-select");
+  roundSelect.innerHTML = rounds.map((round) => `<option value="${round}">Round ${round}${round === currentTournamentRound ? " · Current" : ""}</option>`).join("");
+  roundSelect.value = selectedRound || "";
+  roundSelect.disabled = !rounds.length;
+  const matches = allMatches.filter((m) => m.round === selectedRound);
   const label = document.getElementById("round-label");
   const genBtn = document.getElementById("generate-btn");
-  let roundNum = matches.length > 0 ? matches[0].round : 0;
-
-  if (roundNum > 0) {
-    label.textContent = currentTournamentTotalRounds
-      ? `— Round ${roundNum} of ${currentTournamentTotalRounds}`
-      : `— Round ${roundNum}`;
-  } else {
-    label.textContent = "";
-  }
-
-  if (
-    currentTournamentTotalRounds &&
-    roundNum >= currentTournamentTotalRounds
-  ) {
+  label.textContent = currentTournamentRound > 0 ? `— Current round ${currentTournamentRound} of ${currentTournamentTotalRounds}` : "";
+  if (currentTournamentTotalRounds && currentTournamentRound >= currentTournamentTotalRounds) {
     genBtn.disabled = true;
-    genBtn.textContent = `🏁 Final round reached (${currentTournamentTotalRounds}/${currentTournamentTotalRounds})`;
+    genBtn.textContent = `Final round reached (${currentTournamentTotalRounds}/${currentTournamentTotalRounds})`;
   } else {
     genBtn.disabled = false;
     genBtn.textContent = "Generate Next Round Pairings";
@@ -289,43 +290,36 @@ async function refreshCurrentRound() {
 
   const container = document.getElementById("boards");
   container.innerHTML = "";
+  if (!matches.length) {
+    container.innerHTML = '<p class="empty-state">No rounds yet. Generate pairings to get started.</p>';
+    return;
+  }
   matches.forEach((m) => {
     const div = document.createElement("div");
     const played = m.resultWhite !== null && m.resultWhite >= 0;
     div.className = "board" + (played || m.bye ? " done" : "");
-
     if (m.bye) {
-      div.innerHTML = `<span>🎁 BYE — <strong>${esc(m.white.name)}</strong></span>`;
+      div.innerHTML = `<span class="board-players"><span class="board-number">BYE</span><strong>${esc(m.white.name)}</strong></span><span class="result-chip">1 point</span>`;
     } else {
-      div.innerHTML = `
-        <span>Board ${m.boardNumber}: ⬜ <strong>${esc(m.white.name)}</strong> (${m.white.rating})
-        vs ⬛ <strong>${esc(m.black.name)}</strong> (${m.black.rating})</span>
-        <span>
-          <button onclick="submitResult(${m.id}, 1)">White wins</button>
-          <button onclick="submitResult(${m.id}, 0.5)">Draw</button>
-          <button onclick="submitResult(${m.id}, 0)">Black wins</button>
-        </span>`;
-      if (played) {
-        const resultLabel =
-          m.resultWhite === 1
-            ? "White won"
-            : m.resultWhite === 0.5
-              ? "Draw"
-              : "Black won";
-        div.querySelector("span:last-child").innerHTML =
-          `<em>${resultLabel} ✔</em>`;
-      }
+      const resultLabel = m.resultWhite === 1 ? "White won" : m.resultWhite === 0.5 ? "Draw" : "Black won";
+      div.innerHTML = `<span class="board-players"><span class="board-number">BOARD ${m.boardNumber}${played ? ` · ${resultLabel.toUpperCase()}` : ""}</span><strong>${esc(m.white.name)}</strong><small>${m.white.rating}</small><span class="versus">vs</span><strong>${esc(m.black.name)}</strong><small>${m.black.rating}</small></span>
+        <span class="result-actions"><button class="${m.resultWhite === 1 ? "selected-result" : ""}" onclick="submitResult(${m.id}, 1)">White wins</button><button class="${m.resultWhite === 0.5 ? "selected-result" : ""}" onclick="submitResult(${m.id}, 0.5)">Draw</button><button class="${m.resultWhite === 0 ? "selected-result" : ""}" onclick="submitResult(${m.id}, 0)">Black wins</button></span>`;
     }
     container.appendChild(div);
   });
 }
 
+function selectRound() {
+  selectedRound = Number(document.getElementById("round-select").value) || 0;
+  refreshCurrentRound();
+}
+
 async function submitResult(matchId, result) {
   await api(`/matches/${matchId}/result`, "POST", { result });
-  setStatus("✅ Result recorded.");
   await refreshCurrentRound();
   await refreshStandings();
   await refreshAwards();
+  setStatus("Result saved. Standings and awards updated.");
 }
 
 // ── Standings ────────────────────────────────────────────
